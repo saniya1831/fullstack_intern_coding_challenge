@@ -1,51 +1,39 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import Layout from '../components/Layout';
 import StarRating from '../components/StarRating';
 import Pagination from '../components/Pagination';
+import ErrorBanner from '../components/ErrorBanner';
+import LoadingSpinner from '../components/LoadingSpinner';
 import { api } from '../services/api';
+import { useListQuery } from '../hooks/useListQuery';
 
 export default function UserStoreBrowsePage() {
-  const [stores, setStores] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState({ name: '', address: '' });
-  const [page, setPage] = useState(1);
+  const fetchStores = useCallback((params) => api.browseStores(params), []);
+  const {
+    data: stores,
+    pagination,
+    loading,
+    error,
+    page,
+    setPage,
+    filters: search,
+    setFilters: setSearch,
+    applyFilters,
+    refetch,
+    setError,
+  } = useListQuery(fetchStores, { name: '', address: '' });
+
   const [ratingLoading, setRatingLoading] = useState(null);
-
-  const fetchStores = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = { page, limit: 10, ...search };
-      Object.keys(params).forEach((k) => !params[k] && delete params[k]);
-      const data = await api.browseStores(params);
-      setStores(data.data);
-      setPagination(data.pagination);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search]);
-
-  useEffect(() => {
-    fetchStores();
-  }, [fetchStores]);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    setPage(1);
-    fetchStores();
-  };
+  const [ratingError, setRatingError] = useState('');
 
   const handleRate = async (storeId, value) => {
     setRatingLoading(storeId);
+    setRatingError('');
     try {
       await api.submitRating({ storeId, value });
-      setStores((prev) =>
-        prev.map((s) => (s.id === storeId ? { ...s, userRating: value } : s))
-      );
+      await refetch();
     } catch (err) {
-      alert(err.message || 'Failed to submit rating');
+      setRatingError(err.message || 'Failed to submit rating');
     } finally {
       setRatingLoading(null);
     }
@@ -55,7 +43,16 @@ export default function UserStoreBrowsePage() {
     <Layout title="Browse Stores">
       <h1 className="text-2xl font-bold mb-6">Browse Stores</h1>
 
-      <form onSubmit={handleSearch} className="card mb-6 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <ErrorBanner message={error} onDismiss={() => setError('')} />
+      <ErrorBanner message={ratingError} onDismiss={() => setRatingError('')} />
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          applyFilters();
+        }}
+        className="card mb-6 grid grid-cols-1 md:grid-cols-3 gap-3"
+      >
         <input
           className="input-field"
           placeholder="Search by store name"
@@ -72,7 +69,7 @@ export default function UserStoreBrowsePage() {
       </form>
 
       {loading ? (
-        <div className="text-gray-500 text-center py-12">Loading stores...</div>
+        <LoadingSpinner message="Loading stores..." />
       ) : stores.length === 0 ? (
         <div className="card text-center py-12 text-gray-500">No stores found</div>
       ) : (
