@@ -1,3 +1,5 @@
+import LoadingSpinner from './LoadingSpinner';
+
 export default function SortableTable({ columns, data, sortBy, order, onSort, loading, emptyMessage }) {
   const handleSort = (key) => {
     if (!key) return;
@@ -14,9 +16,7 @@ export default function SortableTable({ columns, data, sortBy, order, onSort, lo
   };
 
   if (loading) {
-    return (
-      <div className="card text-center py-12 text-gray-500">Loading...</div>
-    );
+    return <LoadingSpinner />;
   }
 
   if (!data || data.length === 0) {
