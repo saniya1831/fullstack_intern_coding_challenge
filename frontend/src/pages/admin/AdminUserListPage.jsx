@@ -1,49 +1,30 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import SortableTable from '../../components/SortableTable';
 import Pagination from '../../components/Pagination';
+import ErrorBanner from '../../components/ErrorBanner';
 import { api } from '../../services/api';
+import { useListQuery } from '../../hooks/useListQuery';
+import { formatRole } from '../../utils/formatRole';
 
 export default function AdminUserListPage() {
-  const [users, setUsers] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ name: '', email: '', address: '', role: '' });
-  const [sortBy, setSortBy] = useState('name');
-  const [order, setOrder] = useState('asc');
-  const [page, setPage] = useState(1);
-
-  const fetchUsers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = { page, limit: 10, sortBy, order, ...filters };
-      Object.keys(params).forEach((k) => !params[k] && delete params[k]);
-      const data = await api.getUsers(params);
-      setUsers(data.data);
-      setPagination(data.pagination);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, sortBy, order, filters]);
-
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
-
-  const handleSort = (key, newOrder) => {
-    setSortBy(key);
-    setOrder(newOrder);
-    setPage(1);
-  };
-
-  const handleFilter = (e) => {
-    e.preventDefault();
-    setPage(1);
-    fetchUsers();
-  };
+  const fetchUsers = useCallback((params) => api.getUsers(params), []);
+  const {
+    data: users,
+    pagination,
+    loading,
+    error,
+    page,
+    setPage,
+    filters,
+    setFilters,
+    applyFilters,
+    sortBy,
+    order,
+    handleSort,
+    setError,
+  } = useListQuery(fetchUsers, { name: '', email: '', address: '', role: '' });
 
   const columns = [
     {
@@ -62,7 +43,7 @@ export default function AdminUserListPage() {
       key: 'role',
       label: 'Role',
       sortable: true,
-      render: (row) => row.role.replace('_', ' '),
+      render: (row) => formatRole(row.role),
     },
   ];
 
@@ -73,15 +54,38 @@ export default function AdminUserListPage() {
         <Link to="/admin/users/new" className="btn-primary text-sm">Add User</Link>
       </div>
 
-      <form onSubmit={handleFilter} className="card mb-4 grid grid-cols-1 md:grid-cols-5 gap-3">
-        <input className="input-field" placeholder="Filter by name" value={filters.name}
-          onChange={(e) => setFilters({ ...filters, name: e.target.value })} />
-        <input className="input-field" placeholder="Filter by email" value={filters.email}
-          onChange={(e) => setFilters({ ...filters, email: e.target.value })} />
-        <input className="input-field" placeholder="Filter by address" value={filters.address}
-          onChange={(e) => setFilters({ ...filters, address: e.target.value })} />
-        <select className="input-field" value={filters.role}
-          onChange={(e) => setFilters({ ...filters, role: e.target.value })}>
+      <ErrorBanner message={error} onDismiss={() => setError('')} />
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          applyFilters();
+        }}
+        className="card mb-4 grid grid-cols-1 md:grid-cols-5 gap-3"
+      >
+        <input
+          className="input-field"
+          placeholder="Filter by name"
+          value={filters.name}
+          onChange={(e) => setFilters({ ...filters, name: e.target.value })}
+        />
+        <input
+          className="input-field"
+          placeholder="Filter by email"
+          value={filters.email}
+          onChange={(e) => setFilters({ ...filters, email: e.target.value })}
+        />
+        <input
+          className="input-field"
+          placeholder="Filter by address"
+          value={filters.address}
+          onChange={(e) => setFilters({ ...filters, address: e.target.value })}
+        />
+        <select
+          className="input-field"
+          value={filters.role}
+          onChange={(e) => setFilters({ ...filters, role: e.target.value })}
+        >
           <option value="">All Roles</option>
           <option value="ADMIN">Admin</option>
           <option value="NORMAL_USER">Normal User</option>
