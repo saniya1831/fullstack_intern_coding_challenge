@@ -114,7 +114,7 @@ router.get('/me', authenticate, async (req, res, next) => {
   }
 });
 
-router.put('/change-password', authenticate, async (req, res, next) => {
+router.put('/change-password', authLimiter, authenticate, async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
 
