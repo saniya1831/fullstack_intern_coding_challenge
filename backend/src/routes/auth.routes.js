@@ -13,6 +13,8 @@ const {
   collectErrors,
 } = require('../utils/validation');
 
+const BCRYPT_SALT_ROUNDS = 10;
+
 const router = express.Router();
 
 const authLimiter = rateLimit({
@@ -46,7 +48,7 @@ router.post('/signup', async (req, res, next) => {
       throw new AppError('Email already registered', 409, 'email');
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
     const user = await prisma.user.create({
       data: { name, email, passwordHash, address, role: 'NORMAL_USER' },
       select: { id: true, name: true, email: true, role: true, address: true },
@@ -123,7 +125,7 @@ router.put('/change-password', authenticate, async (req, res, next) => {
       throw new AppError('Current password is incorrect', 400, 'currentPassword');
     }
 
-    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
     await prisma.user.update({
       where: { id: user.id },
       data: { passwordHash },
