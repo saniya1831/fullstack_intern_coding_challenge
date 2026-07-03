@@ -17,13 +17,13 @@ export default function AdminAddStorePage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const validationErrors = validateForm({
+    let validationErrors = validateForm({
       name: () => validateName(form.name),
       email: () => validateEmail(form.email),
       address: () => validateAddress(form.address),
-    });
+    }) || {};
     if (!form.ownerId) validationErrors.ownerId = 'Store owner is required';
-    if (validationErrors) {
+    if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
