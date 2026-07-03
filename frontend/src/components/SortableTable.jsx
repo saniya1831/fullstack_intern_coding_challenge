@@ -33,6 +33,14 @@ export default function SortableTable({ columns, data, sortBy, order, onSort, lo
             {columns.map((col) => (
               <th
                 key={col.key}
+                scope="col"
+                aria-sort={
+                  col.sortable && sortBy === col.key
+                    ? order === 'asc'
+                      ? 'ascending'
+                      : 'descending'
+                    : undefined
+                }
                 className={`text-left px-4 py-3 font-medium text-gray-600 ${
                   col.sortable ? 'cursor-pointer hover:text-primary-600 select-none' : ''
                 }`}
