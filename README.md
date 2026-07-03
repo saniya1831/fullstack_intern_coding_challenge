@@ -1,44 +1,106 @@
 # Store Rating Platform
 
-A full-stack web application where users rate stores (1–5 stars). Supports three roles: System Administrator, Normal User, and Store Owner.
+A full-stack web application where users can rate stores (1–5 stars).  
+Supports three roles with role-isolated dashboards: **System Administrator**, **Normal User**, and **Store Owner**.
 
 ## Tech Stack
 
-- **Backend:** Express.js, Prisma ORM, PostgreSQL
-- **Frontend:** React.js (Vite), Tailwind CSS
-- **Auth:** JWT-based single sign-on shared across all roles
+| Layer | Technology |
+|---|---|
+| Backend | Node.js, Express.js, Prisma ORM |
+| Database | PostgreSQL 14+ |
+| Auth | JWT (24 h expiry, role claim) |
+| Frontend | React 19, Vite, Tailwind CSS |
+| Testing | Node built-in test runner (backend), Vitest (frontend) |
+| Linting | ESLint (both sides) |
+| CI | GitHub Actions |
 
 ## Project Structure
 
 ```
-/backend   — Express API server
-/frontend  — React client application
+/
+├── backend/
+│   ├── prisma/
+│   │   ├── schema.prisma       # User, Store, Rating models
+│   │   ├── migrations/         # Versioned DB migrations
+│   │   └── seed.js             # Demo data seeder
+│   ├── src/
+│   │   ├── config/env.js       # Startup env validation
+│   │   ├── lib/prisma.js       # Prisma singleton
+│   │   ├── middleware/
+│   │   │   ├── auth.js         # JWT authentication
+│   │   │   ├── checkRole.js    # Role-based access guard
+│   │   │   └── errorHandler.js # Global error handler
+│   │   ├── routes/
+│   │   │   ├── auth.routes.js       # /api/v1/auth
+│   │   │   ├── admin.routes.js      # /api/v1/admin
+│   │   │   ├── stores.routes.js     # /api/v1/stores
+│   │   │   ├── ratings.routes.js    # /api/v1/ratings
+│   │   │   └── storeOwner.routes.js # /api/v1/store-owner
+│   │   └── utils/
+│   │       ├── validation.js   # Name/email/password/address validators
+│   │       ├── pagination.js   # parsePagination, parseSort, paginatedResponse
+│   │       └── storeHelpers.js # avgRating calculation helpers
+│   └── tests/
+│       ├── validation.test.js
+│       └── storeHelpers.test.js
+├── frontend/
+│   └── src/
+│       ├── components/
+│       │   ├── ErrorBanner.jsx
+│       │   ├── Layout.jsx
+│       │   ├── LoadingSpinner.jsx
+│       │   ├── Pagination.jsx
+│       │   ├── ProtectedRoute.jsx
+│       │   ├── SortableTable.jsx
+│       │   ├── StarRating.jsx
+│       │   └── StatCard.jsx
+│       ├── context/AuthContext.jsx
+│       ├── hooks/useListQuery.js
+│       ├── pages/
+│       │   ├── admin/
+│       │   │   ├── AdminDashboardPage.jsx
+│       │   │   ├── AdminAddStorePage.jsx
+│       │   │   ├── AdminAddUserPage.jsx
+│       │   │   ├── AdminStoreListPage.jsx
+│       │   │   ├── AdminUserListPage.jsx
+│       │   │   └── AdminUserDetailPage.jsx
+│       │   ├── ChangePasswordPage.jsx
+│       │   ├── LoginPage.jsx
+│       │   ├── SignupPage.jsx
+│       │   ├── StoreOwnerDashboardPage.jsx
+│       │   └── UserStoreBrowsePage.jsx
+│       ├── services/api.js
+│       └── utils/
+│           ├── formatRole.js
+│           └── validation.js
+├── .github/workflows/ci.yml   # CI: lint + test + build on push/PR
+├── docker-compose.yml
+└── package.json               # Root workspace scripts
 ```
 
 ## Prerequisites
 
 - Node.js 18+
 - PostgreSQL 14+ (or Docker)
-- npm
+- npm 9+
 
-## Setup
+## Quick Start
 
 ### 1. Start PostgreSQL
-
-Using Docker (recommended):
 
 ```bash
 docker compose up -d
 ```
 
-Or use your own PostgreSQL instance and update `DATABASE_URL` accordingly.
+Or point `DATABASE_URL` at an existing PostgreSQL instance.
 
-### 2. Backend Setup
+### 2. Backend
 
 ```bash
 cd backend
 cp .env.example .env
-# Edit .env if needed (DATABASE_URL, JWT_SECRET, PORT)
+# Edit .env — set DATABASE_URL, JWT_SECRET, and CORS_ORIGIN at minimum
 
 npm install
 npx prisma migrate deploy
@@ -46,13 +108,9 @@ npx prisma db seed
 npm run dev
 ```
 
-The API runs at `http://localhost:5000`.
+API runs at `http://localhost:5000`.
 
-**Default admin credentials (from seed):**
-- Email: `admin@store-rating.com`
-- Password: `Admin@123456`
-
-### 3. Frontend Setup
+### 3. Frontend
 
 ```bash
 cd frontend
@@ -61,84 +119,191 @@ npm install
 npm run dev
 ```
 
-The frontend runs at `http://localhost:3000` and proxies API requests to the backend.
+App runs at `http://localhost:3000`. All `/api/*` requests are proxied to the backend.
+
+### 4. Run both together (from root)
+
+```bash
+npm install
+npm run dev
+```
+
+---
+
+## Demo Accounts (created by seed)
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@store-rating.com` | `Admin@123456` |
+| Store Owner | `owner@store-rating.com` | `DemoUser@123456` |
+| Normal User | `user@store-rating.com` | `DemoUser@123456` |
+
+The seed also creates one demo store owned by the Store Owner and one rating submitted by the Normal User.  
+Re-running the seed is safe — it upserts all records.
+
+---
 
 ## Environment Variables
 
 ### Backend (`backend/.env`)
 
-| Variable       | Description                          | Example                                              |
-|----------------|--------------------------------------|------------------------------------------------------|
-| DATABASE_URL   | PostgreSQL connection string         | `postgresql://postgres:postgres@localhost:5432/store_rating?schema=public` |
-| JWT_SECRET     | Secret key for signing JWT tokens    | `your-super-secret-jwt-key`                          |
-| PORT           | Server port                          | `5000`                                               |
+| Variable | Required | Description | Default |
+|---|---|---|---|
+| `DATABASE_URL` | ✅ | PostgreSQL connection string | — |
+| `JWT_SECRET` | ✅ | Secret used to sign JWTs — **change in production** | — |
+| `PORT` | | API server port | `5000` |
+| `CORS_ORIGIN` | | Allowed frontend origin for CORS | `http://localhost:3000` |
+| `NODE_ENV` | | Set to `production` for safe error logging | `development` |
+
+> **Security:** The server will refuse to start in production if `JWT_SECRET` still contains the placeholder value `change-in-production`.
 
 ### Frontend (`frontend/.env`)
 
-| Variable       | Description                          | Example        |
-|----------------|--------------------------------------|----------------|
-| VITE_API_URL   | Backend API base URL                 | `/api/v1`      |
+| Variable | Required | Description | Default |
+|---|---|---|---|
+| `VITE_API_URL` | | Backend API base URL | `/api/v1` |
 
-## API Overview
+---
+
+## API Reference
 
 All endpoints are versioned under `/api/v1`.
 
-### Auth
-- `POST /api/v1/auth/signup` — Normal user registration
-- `POST /api/v1/auth/login` — Login (all roles)
-- `PUT /api/v1/auth/change-password` — Change password (authenticated)
+### Error Response Shape
 
-### Admin (requires ADMIN role)
-- `GET /api/v1/admin/stats` — Dashboard statistics
-- `POST /api/v1/admin/stores` — Create store
-- `POST /api/v1/admin/users` — Create user
-- `GET /api/v1/admin/stores` — List stores (paginated, sortable, filterable)
-- `GET /api/v1/admin/users` — List users (paginated, sortable, filterable)
-- `GET /api/v1/admin/users/:id` — User detail
-- `GET /api/v1/admin/store-owners` — List store owners (for dropdown)
+All errors use a consistent shape:
 
-### Normal User (requires NORMAL_USER role)
-- `GET /api/v1/stores` — Browse stores with search
-- `POST /api/v1/ratings` — Submit/update rating (upsert)
+```json
+{ "error": { "message": "...", "field": "optional-field-name" } }
+```
 
-### Store Owner (requires STORE_OWNER role)
-- `GET /api/v1/store-owner/dashboard` — Dashboard with raters and average
+Validation errors include a nested `errors` map:
+
+```json
+{ "error": { "message": "Validation failed", "errors": { "name": "...", "email": "..." } } }
+```
+
+### Auth (`/api/v1/auth`)
+
+> Rate-limited: 100 requests per 15 minutes per IP.
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `POST` | `/signup` | Public | Register a new Normal User |
+| `POST` | `/login` | Public | Login for any role — returns JWT + user |
+| `GET` | `/me` | Any | Validate session and return current user |
+| `PUT` | `/change-password` | Any | Change password (validates new password rules) |
+
+### Admin (`/api/v1/admin`) — requires `ADMIN` role
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/stats` | Live counts: total users, stores, ratings |
+| `GET` | `/stores` | Paginated, sortable, filterable store list |
+| `POST` | `/stores` | Create a store and assign owner |
+| `GET` | `/users` | Paginated, sortable, filterable user list |
+| `POST` | `/users` | Create a user with any role |
+| `GET` | `/users/:id` | User detail; includes avg store rating for STORE_OWNER |
+| `GET` | `/store-owners` | List all STORE_OWNER users (for the owner dropdown) |
+
+**Query params for list endpoints:** `page`, `limit`, `sortBy`, `order` (`asc`/`desc`), plus field filters (`name`, `email`, `address`, `role`).
+
+### Normal User (`/api/v1/stores`, `/api/v1/ratings`) — requires `NORMAL_USER` role
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/stores` | Browse all stores with avg rating and own rating; supports `name` + `address` search |
+| `POST` | `/ratings` | Submit or update a rating (1–5) — upserts, never duplicates |
+
+### Store Owner (`/api/v1/store-owner`) — requires `STORE_OWNER` role
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/dashboard` | Returns owned stores, list of raters (name, email, value), and overall avg rating |
+
+---
 
 ## Roles
 
-| Role         | Capabilities                                              |
-|--------------|-----------------------------------------------------------|
-| ADMIN        | Dashboard, manage users/stores, view listings             |
-| NORMAL_USER  | Signup, browse stores, submit/modify ratings              |
-| STORE_OWNER  | View users who rated their store, see average rating      |
+| Role | Capabilities |
+|---|---|
+| `ADMIN` | Dashboard stats; create/list/filter/sort all users and stores; view user detail with store avg rating |
+| `NORMAL_USER` | Browse stores; search by name/address; submit or modify ratings |
+| `STORE_OWNER` | View all users who rated their store(s); see overall avg rating |
+
+Role routing is enforced on both backend (middleware) and frontend (`ProtectedRoute`). Authenticated users visiting `/login` or `/signup` are redirected to their role's home page.
+
+---
 
 ## Validation Rules
 
-Enforced on both frontend and backend:
+Enforced independently on both frontend and backend:
 
-- **Name:** 20–60 characters
-- **Address:** max 400 characters
-- **Password:** 8–16 characters, at least one uppercase letter and one special character
-- **Email:** standard email format
+| Field | Rule |
+|---|---|
+| Name | 20–60 characters |
+| Address | Max 400 characters |
+| Password | 8–16 characters, at least one uppercase letter and one special character |
+| Email | Standard email format |
+
+---
+
+## Security
+
+- Passwords hashed with `bcrypt` (10 rounds) — never stored or returned in plaintext
+- JWTs expire after 24 hours; invalid/expired tokens return `401`
+- Role middleware returns `403` (not `500`) for wrong-role access
+- Auth routes are rate-limited (100 req / 15 min per IP), including `/change-password`
+- CORS restricted to `CORS_ORIGIN` env variable
+- Prisma parameterized queries — no raw string interpolation
+- `JWT_SECRET` placeholder detected and rejected at startup in production
+- `console.error` logs full errors in development; terse summary only in production
+
+---
+
+## Testing & CI
+
+```bash
+# From root — runs backend + frontend tests
+npm test
+
+# Backend only (Node built-in test runner)
+cd backend && npm test
+
+# Frontend only (Vitest)
+cd frontend && npm test
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
+- Backend: `npm test` + `npm run lint`
+- Frontend: `npm test` + `npm run lint` + `npm run build`
+
+---
 
 ## Scripts
 
-### Root (workspace-level)
-- `npm run dev` — Start backend and frontend concurrently
-- `npm test` — Run all tests (backend + frontend)
-- `npm run lint` — Run linters (backend + frontend)
-- `npm run build` — Production build of the frontend
+### Root
+| Script | Description |
+|---|---|
+| `npm run dev` | Start backend and frontend concurrently |
+| `npm test` | Run all tests |
+| `npm run lint` | Lint both backend and frontend |
+| `npm run build` | Production frontend build |
 
-### Backend
-- `npm run dev` — Start dev server with nodemon
-- `npm test` — Run backend unit tests (Node built-in test runner)
-- `npm run lint` — Lint backend source and tests with ESLint
-- `npm run db:migrate` — Run Prisma migrations (dev)
-- `npm run db:seed` — Seed demo accounts and store data
-- `npm run db:generate` — Generate Prisma client
+### Backend (`cd backend`)
+| Script | Description |
+|---|---|
+| `npm run dev` | Start with nodemon |
+| `npm test` | Run unit tests |
+| `npm run lint` | ESLint check |
+| `npm run db:migrate` | Run Prisma migrations |
+| `npm run db:seed` | Seed demo data |
+| `npm run db:generate` | Regenerate Prisma client |
 
-### Frontend
-- `npm run dev` — Start Vite dev server (port 3000)
-- `npm test` — Run frontend unit tests with Vitest
-- `npm run lint` — Lint frontend source with ESLint
-- `npm run build` — Production build
+### Frontend (`cd frontend`)
+| Script | Description |
+|---|---|
+| `npm run dev` | Start Vite dev server (port 3000) |
+| `npm test` | Run Vitest tests |
+| `npm run lint` | ESLint check |
+| `npm run build` | Production build |
