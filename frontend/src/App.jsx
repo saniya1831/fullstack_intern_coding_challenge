@@ -1,9 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth, getRoleRedirect } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import LoadingSpinner from './components/LoadingSpinner';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import NotFoundPage from './pages/NotFoundPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminAddStorePage from './pages/admin/AdminAddStorePage';
 import AdminAddUserPage from './pages/admin/AdminAddUserPage';
@@ -15,7 +17,7 @@ import StoreOwnerDashboardPage from './pages/StoreOwnerDashboardPage';
 
 function HomeRedirect() {
   const { isAuthenticated, user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <LoadingSpinner message="Restoring session..." />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <Navigate to={getRoleRedirect(user.role)} replace />;
 }
@@ -105,7 +107,7 @@ export default function App() {
             }
           />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
