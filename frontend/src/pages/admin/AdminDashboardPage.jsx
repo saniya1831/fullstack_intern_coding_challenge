@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../../components/Layout';
 import StatCard from '../../components/StatCard';
+import LoadingSpinner from '../../components/LoadingSpinner';
+import ErrorBanner from '../../components/ErrorBanner';
 import { api } from '../../services/api';
 
 export default function AdminDashboardPage() {
@@ -31,10 +33,10 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {error && <p className="error-text mb-4">{error}</p>}
+      <ErrorBanner message={error} onDismiss={() => setError('')} />
 
       {loading ? (
-        <div className="text-gray-500">Loading stats...</div>
+        <LoadingSpinner message="Loading stats..." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <StatCard label="Total Users" value={stats?.totalUsers} icon="👥" />
