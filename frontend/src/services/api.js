@@ -1,7 +1,13 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
 
+let onUnauthorized = null;
+
 function getToken() {
   return localStorage.getItem('token');
+}
+
+export function setUnauthorizedHandler(handler) {
+  onUnauthorized = handler;
 }
 
 async function request(path, options = {}) {
@@ -17,6 +23,10 @@ async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
 
+  if (res.status === 401 && onUnauthorized && !path.includes('/auth/login')) {
+    onUnauthorized();
+  }
+
   if (!res.ok) {
     const error = new Error(data.error?.message || 'Request failed');
     error.status = res.status;
@@ -31,6 +41,7 @@ async function request(path, options = {}) {
 export const api = {
   signup: (body) => request('/auth/signup', { method: 'POST', body: JSON.stringify(body) }),
   login: (body) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  getMe: () => request('/auth/me'),
   changePassword: (body) =>
     request('/auth/change-password', { method: 'PUT', body: JSON.stringify(body) }),
 
@@ -44,8 +55,6 @@ export const api = {
 
   browseStores: (params) => request(`/stores?${new URLSearchParams(params)}`),
   submitRating: (body) => request('/ratings', { method: 'POST', body: JSON.stringify(body) }),
-  updateRating: (storeId, body) =>
-    request(`/ratings/${storeId}`, { method: 'PUT', body: JSON.stringify(body) }),
 
   getStoreOwnerDashboard: () => request('/store-owner/dashboard'),
 };
