@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { useAuth, getRoleRedirect } from '../context/AuthContext';
 import { validateForm, validateName, validateEmail, validatePassword, validateAddress } from '../utils/validation';
 
 export default function SignupPage() {
@@ -8,8 +8,12 @@ export default function SignupPage() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signup } = useAuth();
+  const { signup, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+
+  if (isAuthenticated && user) {
+    return <Navigate to={getRoleRedirect(user.role)} replace />;
+  }
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));

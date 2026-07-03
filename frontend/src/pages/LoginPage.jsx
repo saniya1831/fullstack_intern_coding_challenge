@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth, getRoleRedirect } from '../context/AuthContext';
 import { validateEmail } from '../utils/validation';
 
@@ -9,11 +9,15 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const successMessage = location.state?.message;
   const from = location.state?.from?.pathname;
+
+  if (isAuthenticated && user) {
+    return <Navigate to={getRoleRedirect(user.role)} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
