@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api, getToken } from '../services/api';
+import { api, getToken, setUnauthorizedHandler } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -7,16 +7,38 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const logout = useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+  }, []);
+
   useEffect(() => {
-    const token = getToken();
-    if (token) {
-      const stored = localStorage.getItem('user');
-      if (stored) {
-        setUser(JSON.parse(stored));
+    setUnauthorizedHandler(() => logout());
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
+
+  useEffect(() => {
+    async function restoreSession() {
+      const token = getToken();
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const data = await api.getMe();
+        setUser(data.user);
+        localStorage.setItem('user', JSON.stringify(data.user));
+      } catch {
+        logout();
+      } finally {
+        setLoading(false);
       }
     }
-    setLoading(false);
-  }, []);
+
+    restoreSession();
+  }, [logout]);
 
   const login = useCallback(async (email, password) => {
     const data = await api.login({ email, password });
@@ -29,12 +51,6 @@ export function AuthProvider({ children }) {
   const signup = useCallback(async (formData) => {
     const data = await api.signup(formData);
     return data.user;
-  }, []);
-
-  const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setUser(null);
   }, []);
 
   const isAuthenticated = !!user && !!getToken();
