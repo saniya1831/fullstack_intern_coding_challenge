@@ -11,6 +11,7 @@ const {
   collectErrors,
 } = require('../utils/validation');
 const { parsePagination, parseSort, paginatedResponse } = require('../utils/pagination');
+const { mapStoreWithAvgRating, sortByAvgRating } = require('../utils/storeHelpers');
 const bcrypt = require('bcrypt');
 
 const router = express.Router();
@@ -55,6 +56,11 @@ router.post('/stores', async (req, res, next) => {
       throw new AppError('Invalid store owner', 400, 'ownerId');
     }
 
+    const existingStore = await prisma.store.findUnique({ where: { email } });
+    if (existingStore) {
+      throw new AppError('Store email already exists', 409, 'email');
+    }
+
     const store = await prisma.store.create({
       data: { name, email, address, ownerId },
     });
@@ -86,6 +92,11 @@ router.post('/users', async (req, res, next) => {
       throw new AppError('Valid role is required', 400, 'role');
     }
 
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+      throw new AppError('Email already registered', 409, 'email');
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({
       data: { name, email, passwordHash, address, role },
@@ -109,10 +120,23 @@ router.get('/stores', async (req, res, next) => {
     if (address) where.address = { contains: address, mode: 'insensitive' };
 
     const sortField = req.query.sortBy || 'name';
-    const allowedSort = ['name', 'email', 'address', 'createdAt'];
+    const allowedSort = ['name', 'email', 'address', 'createdAt', 'avgRating'];
+    const order = req.query.order === 'desc' ? 'desc' : 'asc';
+
+    if (sortField === 'avgRating') {
+      const allStores = await prisma.store.findMany({
+        where,
+        include: { ratings: { select: { value: true } } },
+      });
+      const mapped = allStores.map(mapStoreWithAvgRating);
+      const sorted = sortByAvgRating(mapped, order);
+      const data = sorted.slice(skip, skip + limit);
+      return res.json(paginatedResponse(data, sorted.length, page, limit));
+    }
+
     const orderBy = parseSort(
-      { sortBy: allowedSort.includes(sortField) ? sortField : 'name', order: req.query.order },
-      allowedSort,
+      { sortBy: allowedSort.includes(sortField) ? sortField : 'name', order },
+      allowedSort.filter((f) => f !== 'avgRating'),
       'name'
     );
 
@@ -129,22 +153,7 @@ router.get('/stores', async (req, res, next) => {
       prisma.store.count({ where }),
     ]);
 
-    const data = stores.map((store) => {
-      const avgRating =
-        store.ratings.length > 0
-          ? store.ratings.reduce((sum, r) => sum + r.value, 0) / store.ratings.length
-          : null;
-      const { ratings, ...rest } = store;
-      return { ...rest, avgRating: avgRating !== null ? Math.round(avgRating * 10) / 10 : null };
-    });
-
-    if (sortField === 'avgRating') {
-      data.sort((a, b) => {
-        const av = a.avgRating ?? -1;
-        const bv = b.avgRating ?? -1;
-        return req.query.order === 'desc' ? bv - av : av - bv;
-      });
-    }
+    const data = stores.map(mapStoreWithAvgRating);
 
     res.json(paginatedResponse(data, total, page, limit));
   } catch (err) {
