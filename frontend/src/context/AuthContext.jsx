@@ -3,15 +3,6 @@ import { api, getToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
-function parseJwt(token) {
-  try {
-    const base64 = token.split('.')[1];
-    return JSON.parse(atob(base64));
-  } catch {
-    return null;
-  }
-}
-
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
