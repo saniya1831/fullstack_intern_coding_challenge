@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Layout from '../../components/Layout';
+import LoadingSpinner from '../../components/LoadingSpinner';
+import ErrorBanner from '../../components/ErrorBanner';
 import { api } from '../../services/api';
+import { formatRole } from '../../utils/formatRole';
 
 export default function AdminUserDetailPage() {
   const { id } = useParams();
@@ -20,7 +23,7 @@ export default function AdminUserDetailPage() {
   if (loading) {
     return (
       <Layout title="User Detail">
-        <div className="text-gray-500">Loading user details...</div>
+        <LoadingSpinner message="Loading user details..." />
       </Layout>
     );
   }
@@ -28,7 +31,7 @@ export default function AdminUserDetailPage() {
   if (error || !user) {
     return (
       <Layout title="User Detail">
-        <p className="error-text">{error || 'User not found'}</p>
+        <ErrorBanner message={error || 'User not found'} />
         <Link to="/admin/users" className="text-primary-600 hover:underline mt-4 inline-block">
           Back to users
         </Link>
@@ -54,7 +57,7 @@ export default function AdminUserDetailPage() {
           </div>
           <div>
             <dt className="text-sm text-gray-500">Role</dt>
-            <dd className="font-medium">{user.role.replace('_', ' ')}</dd>
+            <dd className="font-medium">{formatRole(user.role)}</dd>
           </div>
           {user.role === 'STORE_OWNER' && (
             <div>
