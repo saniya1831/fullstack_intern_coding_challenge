@@ -14,7 +14,9 @@ function errorHandler(err, _req, res, _next) {
   }
 
   if (err.name === 'ValidationError' && err.errors) {
-    return res.status(400).json({ errors: err.errors });
+    return res.status(400).json({
+      error: { message: 'Validation failed', errors: err.errors },
+    });
   }
 
   if (err instanceof AppError) {

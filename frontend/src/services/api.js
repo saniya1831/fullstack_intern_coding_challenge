@@ -30,7 +30,7 @@ async function request(path, options = {}) {
   if (!res.ok) {
     const error = new Error(data.error?.message || 'Request failed');
     error.status = res.status;
-    error.errors = data.errors;
+    error.errors = data.error?.errors;
     error.field = data.error?.field;
     throw error;
   }
