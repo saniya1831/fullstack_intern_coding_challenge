@@ -123,12 +123,22 @@ Enforced on both frontend and backend:
 
 ## Scripts
 
+### Root (workspace-level)
+- `npm run dev` — Start backend and frontend concurrently
+- `npm test` — Run all tests (backend + frontend)
+- `npm run lint` — Run linters (backend + frontend)
+- `npm run build` — Production build of the frontend
+
 ### Backend
 - `npm run dev` — Start dev server with nodemon
-- `npm run db:migrate` — Run Prisma migrations
-- `npm run db:seed` — Seed default admin account
+- `npm test` — Run backend unit tests (Node built-in test runner)
+- `npm run lint` — Lint backend source and tests with ESLint
+- `npm run db:migrate` — Run Prisma migrations (dev)
+- `npm run db:seed` — Seed demo accounts and store data
 - `npm run db:generate` — Generate Prisma client
 
 ### Frontend
-- `npm run dev` — Start Vite dev server
+- `npm run dev` — Start Vite dev server (port 3000)
+- `npm test` — Run frontend unit tests with Vitest
+- `npm run lint` — Lint frontend source with ESLint
 - `npm run build` — Production build
