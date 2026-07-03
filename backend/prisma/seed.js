@@ -1,30 +1,70 @@
 const bcrypt = require('bcrypt');
-const prisma = require('../lib/prisma');
+const prisma = require('../src/lib/prisma');
+
+const DEMO_PASSWORD = 'DemoUser@123456';
+
+async function upsertUser({ email, name, address, role, passwordHash }) {
+  return prisma.user.upsert({
+    where: { email },
+    update: {},
+    create: { email, name, address, role, passwordHash },
+  });
+}
 
 async function main() {
-  const adminEmail = 'admin@store-rating.com';
-  const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
-  if (existing) {
-    console.log('Admin user already exists, skipping seed.');
-    return;
-  }
-
-  const passwordHash = await bcrypt.hash('Admin@123456', 10);
-
-  await prisma.user.create({
-    data: {
-      name: 'System Administrator Account',
-      email: adminEmail,
-      passwordHash,
-      address: '123 Admin Headquarters Boulevard, Suite 100, Corporate City, State 12345, United States of America',
-      role: 'ADMIN',
-    },
+  const admin = await upsertUser({
+    email: 'admin@store-rating.com',
+    name: 'System Administrator Account',
+    address: '123 Admin Headquarters Boulevard, Suite 100, Corporate City, State 12345, United States of America',
+    role: 'ADMIN',
+    passwordHash: await bcrypt.hash('Admin@123456', 10),
   });
 
-  console.log('Seeded default admin account:');
-  console.log('  Email: admin@store-rating.com');
-  console.log('  Password: Admin@123456');
+  const storeOwner = await upsertUser({
+    email: 'owner@store-rating.com',
+    name: 'Demo Store Owner Account',
+    address: '456 Commerce Street, Retail District, Metro City, State 54321, United States of America',
+    role: 'STORE_OWNER',
+    passwordHash,
+  });
+
+  const normalUser = await upsertUser({
+    email: 'user@store-rating.com',
+    name: 'Demo Normal User Account',
+    address: '789 Residential Avenue, Suburban Town, State 67890, United States of America',
+    role: 'NORMAL_USER',
+    passwordHash,
+  });
+
+  const existingStore = await prisma.store.findUnique({
+    where: { email: 'store@demo-rating.com' },
+  });
+
+  if (!existingStore) {
+    const store = await prisma.store.create({
+      data: {
+        name: 'Demo Electronics Superstore Location',
+        email: 'store@demo-rating.com',
+        address: '100 Shopping Mall Drive, Central Plaza, Metro City, State 54321, United States of America',
+        ownerId: storeOwner.id,
+      },
+    });
+
+    await prisma.rating.create({
+      data: {
+        userId: normalUser.id,
+        storeId: store.id,
+        value: 4,
+      },
+    });
+  }
+
+  console.log('Seed complete. Demo accounts:');
+  console.log('  Admin:       admin@store-rating.com / Admin@123456');
+  console.log('  Store Owner: owner@store-rating.com / DemoUser@123456');
+  console.log('  Normal User: user@store-rating.com / DemoUser@123456');
 }
 
 main()
