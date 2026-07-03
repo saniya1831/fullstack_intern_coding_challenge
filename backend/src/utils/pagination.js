@@ -7,7 +7,7 @@ function parsePagination(query) {
 
 function parseSort(query, allowedFields, defaultField = 'createdAt') {
   const sortBy = allowedFields.includes(query.sortBy) ? query.sortBy : defaultField;
-  const order = query.order === 'asc' ? 'asc' : 'desc';
+  const order = query.order === 'desc' ? 'desc' : 'asc';
   return { [sortBy]: order };
 }
 
