@@ -23,9 +23,7 @@ const authLimiter = rateLimit({
   message: { error: { message: 'Too many requests, please try again later' } },
 });
 
-router.use(authLimiter);
-
-router.post('/signup', async (req, res, next) => {
+router.post('/signup', authLimiter, async (req, res, next) => {
   try {
     const { name, email, password, address } = req.body;
 
@@ -60,7 +58,7 @@ router.post('/signup', async (req, res, next) => {
   }
 });
 
-router.post('/login', async (req, res, next) => {
+router.post('/login', authLimiter, async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
@@ -94,6 +92,23 @@ router.post('/login', async (req, res, next) => {
         address: user.address,
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/me', authenticate, async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { id: true, name: true, email: true, role: true, address: true },
+    });
+
+    if (!user) {
+      throw new AppError('User not found', 404);
+    }
+
+    res.json({ user });
   } catch (err) {
     next(err);
   }
