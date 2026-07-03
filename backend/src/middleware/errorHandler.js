@@ -7,7 +7,11 @@ class AppError extends Error {
 }
 
 function errorHandler(err, _req, res, _next) {
-  console.error(err);
+  if (process.env.NODE_ENV !== 'production') {
+    console.error(err);
+  } else {
+    console.error(`[${err.statusCode || 500}] ${err.message}`);
+  }
 
   if (err.name === 'ValidationError' && err.errors) {
     return res.status(400).json({ errors: err.errors });
