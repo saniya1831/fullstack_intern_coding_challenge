@@ -17,6 +17,7 @@ export default function ChangePasswordPage() {
     setMessage('');
 
     const fieldErrors = {};
+    if (!form.currentPassword) fieldErrors.currentPassword = 'Current password is required';
     const pwdError = validatePassword(form.newPassword);
     if (pwdError) fieldErrors.newPassword = pwdError;
     if (form.newPassword !== form.confirmPassword) {
