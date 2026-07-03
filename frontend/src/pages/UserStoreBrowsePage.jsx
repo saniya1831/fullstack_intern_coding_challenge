@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
-import Layout from '../../components/Layout';
-import StarRating from '../../components/StarRating';
-import Pagination from '../../components/Pagination';
-import { api } from '../../services/api';
+import Layout from '../components/Layout';
+import StarRating from '../components/StarRating';
+import Pagination from '../components/Pagination';
+import { api } from '../services/api';
 
 export default function UserStoreBrowsePage() {
   const [stores, setStores] = useState([]);

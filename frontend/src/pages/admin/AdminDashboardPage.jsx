@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Layout from '../components/Layout';
-import StatCard from '../components/StatCard';
-import { api } from '../services/api';
+import Layout from '../../components/Layout';
+import StatCard from '../../components/StatCard';
+import { api } from '../../services/api';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
